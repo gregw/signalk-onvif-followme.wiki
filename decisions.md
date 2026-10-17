@@ -91,7 +91,8 @@ plugin option in the admin UI and is not part of the file.
 - Self `navigation.position`, `navigation.courseOverGroundTrue`, `navigation.speedOverGround`
   through `app.subscriptionmanager.subscribe` (as signalk-nemesis on the same server).
   Fix age from receipt time.
-- Every 250 ms per camera: zone (selector on the actual position, hold applies), aim (on
+- Every 1 s per camera (was 250 ms; 2026-10-18, to save CPU and power on the Pi, and the
+  GPS gives 1 Hz fixes anyway): zone (selector on the actual position, hold applies), aim (on
   the position predicted `leadS` ahead along COG/SOG), controller (per axis deadband held
   at the last commanded value; min interval; optional wait for idle), AbsoluteMove with
   optional speed. Outside all zones nothing is sent. A tick is skipped while the previous
