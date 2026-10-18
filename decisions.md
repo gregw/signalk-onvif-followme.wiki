@@ -17,6 +17,10 @@ landmarks. Every camera owns a calibration set used by all its zones; a zone may
 its own set (`calibrationOverride`) when a local fit aims better. Samples stay
 coordinate + PTZ only, derived bearing/range on read.
 
+2026-10-18: the zone override was removed (Greg: calibration is complex enough without
+it). One set per camera, used by every zone. Loading state or importing a file drops any
+zone-owned set and `zone.calibrationId`.
+
 ## 2026-10-17: Zone modes: followme and fixed
 
 `mode` is a tagged union. Besides `followme`, a `fixed` zone has one stored view
