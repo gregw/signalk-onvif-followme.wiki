@@ -69,6 +69,24 @@ names on load, and any zone without a region is dropped (logged).
 Outside the sampled arc pan extrapolates linearly from the end segment; tilt and zoom hold
 the end values. Both are flagged in the result. Two samples at distinct bearings minimum.
 
+2026-10-19: replaced by a local fit (below).
+
+## 2026-10-19: Calibration from the 3 nearest samples
+
+The bearing-ordered model let one sample bend the aim for every target in its bearing slot,
+at any range. On the harbour camera a sample 190 m out, about 7 m from where it was placed,
+pulled targets 2.7 km away by 1 degree. Samples span 190 m to 8 km, so a small position error
+in a near one is a large angle error.
+
+Now each target takes the 3 samples nearest it on the chart (geodesic distance) and fits each
+axis with a least squares straight line through them: pan against bearing, tilt against
+depression (range at zero height), zoom against range. A sample affects only targets near it.
+Where the neighbours are too close together to fix a slope (pan 1 degree, tilt 0.02 degree of
+depression or 20 m, zoom 20 m) the axis keeps the slope through all samples and fits only the
+offset. Beyond the neighbours' span all three axes extrapolate and are flagged; tilt and zoom
+no longer clamp. Test aim names the 3 samples used. Two samples at distinct bearings minimum,
+as before. N is a parameter of buildCalibration, 3 by default (Greg's choice).
+
 ## 2026-10-17: Test aim
 
 `POST /cameras/:id/aim-test` picks the zone for a single position (containment, then
