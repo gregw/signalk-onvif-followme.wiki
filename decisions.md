@@ -87,6 +87,23 @@ offset. Beyond the neighbours' span all three axes extrapolate and are flagged; 
 no longer clamp. Test aim names the 3 samples used. Two samples at distinct bearings minimum,
 as before. N is a parameter of buildCalibration, 3 by default (Greg's choice).
 
+## 2026-10-19: Smallest containing triangle, nearest 3 outside
+
+Same day, refining the above: a target inside the calibrated area is aimed by barycentric
+interpolation in the smallest triangle of samples that contains it, so nothing inside is
+extrapolated. Greg accepts the step in aim when the target crosses into another triangle, as
+long as it is not frequent; the controller's deadband limits it further.
+
+- Triangle choice is on the chart (east/north metres about the camera), by perimeter. In view
+  angles depression squeezes the far field, so the smallest triangle there spanned 80 degrees
+  of bearing between far samples. By chart area a thin sliver won: on the harbour camera,
+  darling (7.8 km), penguin and 40baskets (60 degrees away) beat penguin, bomborraW, middle.
+- Weights are taken in view angles for the chosen triangle: (bearing, depression) for pan and
+  tilt, exact for a linear camera; (bearing, range) for zoom. Near an edge a weight can be
+  slightly negative, since edges are not straight in those planes.
+- Brute force over all triangles: O(n^3), trivial for tens of samples.
+- Outside every triangle: the 3 nearest samples with least squares lines, as above, flagged.
+
 ## 2026-10-17: Test aim
 
 `POST /cameras/:id/aim-test` picks the zone for a single position (containment, then
