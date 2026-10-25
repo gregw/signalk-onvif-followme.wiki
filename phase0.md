@@ -86,3 +86,42 @@ equally working fallback on this camera. rc.3 does not drive this camera's PTZ.
   This is an upstream bug in 1.0.0-rc.3 and does not depend on the camera. Not patched locally.
 
 **Phase 0 complete.** Every brief test passes on agsh 0.8.3 and on the vendored node-onvif.
+
+## Motion probe (2026-10-26, tools/motion-probe.js)
+
+Two runs on the Phase 0 camera through agsh, as a restricted ONVIF Operator account (ONVIF
+user list, separate from the web accounts; Operator could move the camera, as the ONVIF
+default access policy suggests, confirmed by test). Rates in normalised units per second;
+about 180 degrees per pan unit is the calibration's estimate, not a camera fact.
+
+Run 1, home zoom 0.25 (reports/2026-10-25T21-31-31-267Z-motion, full):
+
+- ContinuousMove pan and tilt are linear, rate about 0.067 x v, up to 0.066 units/s at v=1
+  (about 12 deg/s). 12 distinct rates for 12 velocities: no quantised speed steps. Both
+  directions within 2%.
+- Motion starts 350 to 450 ms after the command (includes one GetStatus round trip).
+- Re-sending the same ContinuousMove every second: rate within 8% (500 ms windows), no hitch.
+- Doubling the velocity: the new rate within 10% after 205 ms.
+- Zoom ContinuousMove: zoom in 2.5 to 5 times faster than out; v 0.05 and 0.1 the same.
+- A zoom-only ContinuousMove (PanTilt omitted from the Velocity) stops the pan, and the pan
+  does not resume when zoom stops: an omitted axis is stopped, not left alone.
+- A pan + zoom ContinuousMove: the pan slowed 11% as zoom went 0.248 to 0.288, and stayed slower.
+- AbsoluteMove speed (generic speed space) to pan rate: 0.003 -> 0.0017, 0.01 -> 0.0104,
+  0.03 -> 0.0344, 0.1 -> 0.118, 0.3 and 1 at least 0.21 and 0.27 (too fast to fit cleanly).
+  The plugin's speed setting of 0.003 at the time was about 0.3 deg/s: why it could not keep up.
+- AbsoluteMoves re-targeted every second at speed 0.01, each to where the last would reach:
+  0.0099 units/s, 500 ms windows 0.0082 to 0.0108, none below half: they chain smoothly
+  (about 15% slower in the 250 ms after each command).
+- GetStatus round trip p50 137 ms, p95 204 ms; the pan read changed on every read while moving.
+
+Run 2, home zoom 0.8 (reports/2026-10-25T21-42-45-928Z-motion, pan curve and AbsoluteMove):
+
+- ContinuousMove pan at v=1 is 0.0208 units/s, 3.2 times slower than at zoom 0.25: the
+  camera scales ContinuousMove speed with zoom.
+- AbsoluteMove rates unchanged (0.0104, 0.0341, 0.1195 at 0.01, 0.03, 0.1; 0.447 at 1): its
+  speed does not depend on zoom. Chained moves smooth again (0.0091 to 0.0108).
+- One GetStatus took 1844 ms (p50 141 ms).
+
+Consequence: the paced motion (decisions.md, "Per-zone motion") uses chained AbsoluteMoves,
+with these rates as the default speed table. Not measured: AbsoluteMove tilt and zoom rates,
+and how far GetStatus lags the mount while moving.

@@ -153,3 +153,38 @@ A fixed zone re-sends its view every `holdS` seconds (at least 1 s) while the bo
 it, so the camera's own scan does not resume. Follow zones still send nothing while the
 aim is inside the deadband (brief: release, not hold); the same keepalive could be enabled
 for them if a slow or stationary boat lets the scan take over.
+
+## 2026-10-26: Per-zone motion (lib/engine/motion.js)
+
+Following with the global deadband loop sent pan, pause, pan, and at the speed setting then in
+use (0.003, about 0.3 deg/s) could not keep up. A followme zone now chooses how it moves the
+camera in `mode.motion = {type, ...params}`; a parameter it leaves out takes the default, so
+existing zones are unchanged:
+
+- `deadband` (no motion set is this): the original loop. Its parameters (leadS,
+  minIntervalS, pan/tilt/zoom deadbands, speed, waitIdle) default to the global settings,
+  now titled Follow defaults.
+- `paced`: every tick, GetStatus for where the camera is, then one AbsoluteMove to the aim at
+  the boat `lookaheadS` (default 2 s) ahead, each axis at the speed that gets there in
+  `lookaheadS`. The next tick re-targets before arrival, so the camera keeps moving and its
+  speed changes only as the boat's bearing rate does; a lag closes at lag / lookaheadS per
+  second. `maxSpeed` (1) caps catching up; zoom has its own `zoomDeadband` (0.02) against zoom
+  and focus hunting, and `zoomSpeed` (1). If GetStatus fails the last target sent stands in.
+- Rate to speed goes through the camera's `speedTable` ([speed, units/s] pairs; default the
+  motion probe's AbsoluteMove measurements, phase0.md). Tilt uses the pan table (unverified).
+- Paced uses AbsoluteMove, not ContinuousMove velocity control, because on this camera
+  ContinuousMove speed depends on zoom (3.2 times slower at zoom 0.8), tops out at about
+  12 deg/s, and a zoom-only command stops the pan; AbsoluteMove speed does not depend on zoom,
+  reaches about 0.45 units/s, and chains smoothly. Velocity control can be added as another
+  motion type if a camera needs it.
+- Unknown keys and the other type's parameters are refused, not ignored. Fixed zones have no
+  motion.
+
+## 2026-10-26: Several cameras in the webapp
+
+The plugin always kept cameras, a calibration per camera, and a camera per zone; the webapp
+now shows them. A header picker (with two or more cameras) chooses the camera for the view,
+jog, calibration, test aim and follow status, remembered per browser. The camera form adds
+and deletes cameras (not one a zone uses). The zones table lists every camera's zones with a
+camera select; a camera still has at most one zone per region, so the same region can have a
+zone on each camera.
