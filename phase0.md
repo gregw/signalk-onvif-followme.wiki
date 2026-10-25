@@ -89,9 +89,8 @@ equally working fallback on this camera. rc.3 does not drive this camera's PTZ.
 
 ## Motion probe (2026-10-26, tools/motion-probe.js)
 
-Two runs on the Phase 0 camera through agsh, as a restricted ONVIF Operator account (ONVIF
-user list, separate from the web accounts; Operator could move the camera, as the ONVIF
-default access policy suggests, confirmed by test). Rates in normalised units per second;
+Two runs on the Phase 0 camera through agsh, as a restricted account `viewer` from the
+camera's ONVIF user list (separate from its web accounts), which could move the camera. Rates in normalised units per second;
 about 180 degrees per pan unit is the calibration's estimate, not a camera fact.
 
 Run 1, home zoom 0.25 (reports/2026-10-25T21-31-31-267Z-motion, full):
