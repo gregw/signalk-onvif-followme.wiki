@@ -154,6 +154,19 @@ Run at home x=0.81 y=0.906 zoom 1, the jackson view, through agsh
   TODO(verify): whether it depends on zoom, speed or direction.
 - GetStatus round trip p50 112 ms, p95 268 ms, max 1207 ms.
 
+Second run, same home (reports/2026-11-30T02-10-30-363Z-motion, test slow-curve):
+ContinuousMove pan at zoom 1, v 0.003 to 0.1, 10 s each way.
+
+- v 0.003: no motion either way. v 0.004 moves: the dead zone ends between 0.003 and 0.004.
+- v 0.004 to 0.02: all 0.00028 units/s (about 0.05 deg/s at 180 degrees per unit), the floor.
+- Above: 0.03 -> 0.00045, 0.05 -> 0.00078, 0.075 -> 0.00122, 0.1 -> 0.00161 units/s, about
+  0.0161 x v. With 0.067 x v at zoom 0.25 and 0.0208 at v=1 at zoom 0.8 (motion probe runs 1
+  and 2), the gain falls with zoom.
+- Every level is smooth: the readback changes on nearly every read (holds 220 to 290 ms mean,
+  about the read interval), steps 1/18000 to 0.0006 units. Both directions within 1%.
+- Motion starts 300 to 455 ms after the command (includes a GetStatus round trip).
+
 Consequence: chained AbsoluteMove cannot pan smoothly at a distant boat's rate on this
-camera; no paced setting changes that. ContinuousMove can, down to its floor. The low end of
-the ContinuousMove curve at zoom 1 (slow-curve test, v 0.003 to 0.1) is not yet measured.
+camera; no paced setting changes that. ContinuousMove pans smoothly at any rate from 0.00028
+units/s up, and below that only by alternating moving at the floor with holding. Not measured:
+the floor and dead zone at zooms other than 1.

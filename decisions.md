@@ -195,7 +195,8 @@ Paced follow pans in visible jumps at long range (phase0.md, "Slow pan probe"): 
 slowest AbsoluteMove is 0.00166 units/s and it holds small AbsoluteMove target changes until
 they reach about 0.0005 units. ContinuousMove pans smoothly at zoom 1 down to 0.00028 units/s.
 
-Not yet decided; waiting for the ContinuousMove low end curve at zoom 1. Greg's constraints
+At zoom 1 ContinuousMove does not move below v 0.004, holds a floor of 0.00028 units/s up
+to v 0.02, and is about 0.0161 x v above (phase0.md). Not yet decided. Greg's constraints
 for the solution, any of which may be used:
 
 - An algorithm with a deadzone is fine; make it angular so it scales with distance.
