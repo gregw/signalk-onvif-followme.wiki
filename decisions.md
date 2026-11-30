@@ -188,3 +188,17 @@ jog, calibration, test aim and follow status, remembered per browser. The camera
 and deletes cameras (not one a zone uses). The zones table lists every camera's zones with a
 camera select; a camera still has at most one zone per region, so the same region can have a
 zone on each camera.
+
+## 2026-11-30: Far field motion (open)
+
+Paced follow pans in visible jumps at long range (phase0.md, "Slow pan probe"): the camera's
+slowest AbsoluteMove is 0.00166 units/s and it holds small AbsoluteMove target changes until
+they reach about 0.0005 units. ContinuousMove pans smoothly at zoom 1 down to 0.00028 units/s.
+
+Not yet decided; waiting for the ContinuousMove low end curve at zoom 1. Greg's constraints
+for the solution, any of which may be used:
+
+- An algorithm with a deadzone is fine; make it angular so it scales with distance.
+- A separate zone further from the camera, with its own tracking style.
+- When the boat is far away, longer holds with bigger, slower moves are fine. Paced was made
+  for close in views, where the camera could not keep up.

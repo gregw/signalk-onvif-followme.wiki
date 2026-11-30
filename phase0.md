@@ -124,3 +124,36 @@ Run 2, home zoom 0.8 (reports/2026-10-25T21-42-45-928Z-motion, pan curve and Abs
 Consequence: the paced motion (decisions.md, "Per-zone motion") uses chained AbsoluteMoves,
 with these rates as the default speed table. Not measured: AbsoluteMove tilt and zoom rates,
 and how far GetStatus lags the mount while moving.
+
+## Slow pan probe (2026-11-30, tools/motion-probe.js)
+
+Why: on the water, paced follow in the jackson zone at about 5.9 km showed pan, hold, pan,
+visible in 8x playback. The follow debug log (simulated boat, same path, 4.1 m/s) showed a new
+AbsoluteMove every second at speed 0.001, the aim advancing about 0.00022 units/s, while the
+pan readback moved 2 or 3 quanta of 1/4500 unit every 2 to 3 s and pan/tilt reported IDLE
+every 5 s.
+
+Run at home x=0.81 y=0.906 zoom 1, the jackson view, through agsh
+(reports/2026-11-30T01-54-57-145Z-motion, tests slow-abs, slow-chain, slow-cont):
+
+- One AbsoluteMove of 0.02 units at speed 0.0002, 0.0005, 0.001 and 0.003: all 0.00166 to
+  0.00167 units/s. This is the slowest AbsoluteMove the camera does; speeds below 0.003 are
+  not slower. The default speed table (motion.js) interpolates below 0.003 and is wrong there.
+- AbsoluteMove every 1 s, each 0.00022 units further and 2 s ahead (paced follow on a distant
+  boat), at the same four speeds: the average rate is right (0.00022 units/s) but the pan
+  readback holds 2.5 to 3 s and then jumps 0.0004 to 0.0007 units, at every speed. pan/tilt
+  reads MOVING while standing still, so moveStatus does not show the holds. The firmware
+  appears not to act on a new AbsoluteMove target until it is about 0.0005 units (about 0.1
+  degree at 180 degrees per unit) from the current position. TODO(verify): the threshold is
+  inferred from the readback, not measured directly.
+- ContinuousMove at zoom 1: v 0.001 and 0.002 do not move (100% IDLE, no readback change).
+  v 0.005 and 0.01 both 0.00028 units/s: a floor, and quantised at the low end (at zoom 0.25
+  the curve was linear from v 0.01). The readback changes by one fine step (about 1/18000
+  unit) on nearly every read, about every 250 ms, with no holds: smooth.
+- The readback quantum differs between runs: 1/4500 unit in the follow log, 1/18000 here.
+  TODO(verify): whether it depends on zoom, speed or direction.
+- GetStatus round trip p50 112 ms, p95 268 ms, max 1207 ms.
+
+Consequence: chained AbsoluteMove cannot pan smoothly at a distant boat's rate on this
+camera; no paced setting changes that. ContinuousMove can, down to its floor. The low end of
+the ContinuousMove curve at zoom 1 (slow-curve test, v 0.003 to 0.1) is not yet measured.
