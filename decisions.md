@@ -218,7 +218,7 @@ at the boat `leadS` (1 s) ahead and 1 s further on for the aim's rate, then per 
 - `deadzone` is an angle (radians on the wire, degrees in the webapp), converted to pan units
   with the calibration's global pan slope, so it scales with distance in metres. Tilt uses the
   same scheme with `tiltDeadband` in tilt units (0.002, above the 1/950 tilt readback step),
-  and the pan gain (TODO(verify) at zoom above 0.25). Zoom: `zoomVelocity` (0.05) once past
+  and the pan gain (wrong at zoom 1, see below). Zoom: `zoomVelocity` (0.05) once past
   `zoomDeadband` (0.02), until within a quarter of it or past the aim. Pan and zoom always go
   in one command, since a zoom-only ContinuousMove stops the pan.
 - gain(zoom) interpolates 0.067 (zoom 0.25), 0.0208 (0.8), 0.0161 (1). The floor 0.00028
@@ -227,6 +227,23 @@ at the boat `leadS` (1 s) ahead and 1 s further on for the aim's rate, then per 
 - Every ContinuousMove has a 3 s timeout; while any axis moves it is re-sent each tick (no
   hitch, motion probe run 1). All axes holding: one Stop. Leaving the zone, losing the fix,
   turning off, an aim error, no status read, or a zone switched to another motion: Stop.
+
+First run on jackson (Greg, 2026-12-01): no less jerky, maybe more. The follow debug log
+showed two causes:
+
+- At its slowest rate the camera pans in small visible increments, so a slow catch steps.
+  Added `catchRate` (0.15 deg/s, radians/s on the wire, through the pan slope like
+  `deadzone`): below it the aim is not tracked; the camera moves at the catch rate to
+  `deadzone` ahead, then holds while the boat crosses the frame. Greg's preference: move a
+  little faster in advance of the boat and wait longer. 0 gives the camera's slowest.
+  TODO(verify): the slowest rate that pans smoothly at zoom 1.
+- Tilt hunted. At zoom 1 a v of 0.0174 tilted about 0.0023 units/s, about 9 times the pan
+  gain assumed, so one tick overshot past the deadband and the correction tracked back.
+  Tilt is now its own rule: start past both `tiltDeadband` and one tick's movement, at the
+  slowest v; stop when less than half a tick's movement is left. The overshoot is then below
+  the start threshold. The tilt rate starts at 0.0023 units/s and is learned from the
+  readback over full ticks at the slowest v. If it still misbehaves, the fallback is the
+  previous tilt (Greg).
 
 Paced is unchanged. Its speed table is wrong below speed 0.003 (every lower speed moves at
 0.00166 units/s), which matters only for rates paced cannot do smoothly anyway.
