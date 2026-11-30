@@ -196,10 +196,37 @@ slowest AbsoluteMove is 0.00166 units/s and it holds small AbsoluteMove target c
 they reach about 0.0005 units. ContinuousMove pans smoothly at zoom 1 down to 0.00028 units/s.
 
 At zoom 1 ContinuousMove does not move below v 0.004, holds a floor of 0.00028 units/s up
-to v 0.02, and is about 0.0161 x v above (phase0.md). Not yet decided. Greg's constraints
-for the solution, any of which may be used:
+to v 0.02, and is about 0.0161 x v above (phase0.md). Greg's constraints for the solution,
+any of which may be used:
 
 - An algorithm with a deadzone is fine; make it angular so it scales with distance.
 - A separate zone further from the camera, with its own tracking style.
 - When the boat is far away, longer holds with bigger, slower moves are fine. Paced was made
   for close in views, where the camera could not keep up.
+
+Decided (Greg, same day): a third followme motion type, `velocity` (lib/engine/motion.js),
+chosen per zone, so far zones use it and near zones keep paced. Every tick: GetStatus, the aim
+at the boat `leadS` (1 s) ahead and 1 s further on for the aim's rate, then per axis:
+
+- Track: needed rate q = aim rate + error / `correctionS` (5 s). At or above the floor,
+  ContinuousMove v = q / gain(zoom), at least v 0.005.
+- Below the floor: move at the slowest rate until `deadzone` ahead of an aim moving the same
+  way (or just reaching one standing still), hold, move again once `deadzone` behind. An aim
+  coming back toward the camera is waited for. The share of time moving is the rate over the
+  floor (79% for the jackson case); the deadzone sets the cycle length (about 9 s moving and
+  2.5 s holding at 0.05 degrees).
+- `deadzone` is an angle (radians on the wire, degrees in the webapp), converted to pan units
+  with the calibration's global pan slope, so it scales with distance in metres. Tilt uses the
+  same scheme with `tiltDeadband` in tilt units (0.002, above the 1/950 tilt readback step),
+  and the pan gain (TODO(verify) at zoom above 0.25). Zoom: `zoomVelocity` (0.05) once past
+  `zoomDeadband` (0.02), until within a quarter of it or past the aim. Pan and zoom always go
+  in one command, since a zoom-only ContinuousMove stops the pan.
+- gain(zoom) interpolates 0.067 (zoom 0.25), 0.0208 (0.8), 0.0161 (1). The floor 0.00028
+  units/s and the dead zone below v 0.004 are measured at zoom 1 only and used at every zoom
+  (TODO(verify)). Constants in motion.js, not a per-camera table yet.
+- Every ContinuousMove has a 3 s timeout; while any axis moves it is re-sent each tick (no
+  hitch, motion probe run 1). All axes holding: one Stop. Leaving the zone, losing the fix,
+  turning off, an aim error, no status read, or a zone switched to another motion: Stop.
+
+Paced is unchanged. Its speed table is wrong below speed 0.003 (every lower speed moves at
+0.00166 units/s), which matters only for rates paced cannot do smoothly anyway.
